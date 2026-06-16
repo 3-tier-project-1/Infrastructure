@@ -1,0 +1,38 @@
+# --- Ingress (NGINX Ingress Controller) --------------------------------------
+# Install NGINX Ingress Controller first:
+#   kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.9.4/deploy/static/provider/cloud/deploy.yaml
+#
+# HOW ROUTING WORKS:
+#   /api/auth/login  -> backend-service:5000  (backend handles /api/auth/*)
+#   /api/auth/register -> backend-service:5000
+#   /                -> frontend-service:3000
+#
+# Full path passes through unchanged. Backend routes stay at /api/auth/*
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: devops-ingress
+  namespace: devops
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          # /api/* -> backend-service:5000
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend-service
+                port:
+                  number: 5000
+
+          # / -> frontend-service:3000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 3000

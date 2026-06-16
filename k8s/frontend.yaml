@@ -1,0 +1,41 @@
+# --- Frontend Deployment ------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: devops
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          # Replace with your Docker Hub username
+          # Build this image with: docker build -t yourname/devops-frontend:v1 .
+          # The REACT_APP_API_URL=/api is already BAKED INTO the image at build time
+          # via ARG in the Dockerfile — you do NOT need to set it here at runtime
+          image: yourdockerhubusername/devops-frontend:v1
+          ports:
+            - containerPort: 3000
+
+---
+# --- Frontend Service (ClusterIP) --------------------------------------------
+# Ingress routes / to this service
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: devops
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 3000
+      targetPort: 3000
+  type: ClusterIP

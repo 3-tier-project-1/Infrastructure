@@ -1,0 +1,58 @@
+# ─── Backend Deployment ───────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: devops
+spec:
+  replicas: 2           # Run 2 copies for availability
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: yourdockerhubusername/devops-backend:v1   # replace with your Docker Hub image
+          ports:
+            - containerPort: 5000
+          env:
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: devops-secrets
+                  key: JWT_SECRET
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: devops-secrets
+                  key: MONGO_URI
+            - name: PORT
+              value: "5000"
+          # K8s health check — uses the /health endpoint in server.js
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+---
+# ─── Backend Service (ClusterIP) ─────────────────────────────────────────────
+# ClusterIP = only reachable INSIDE cluster
+# Ingress routes /api/* to this service
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: devops
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 5000
+      targetPort: 5000
+  type: ClusterIP
